@@ -15,6 +15,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const byId = id => PRODUCTS.find(p => p.id === id);
+  const prefs = () => Object.assign({ personal: true, marketing: true, ranking: true }, state.prefs);
   const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 
   const SHOE_LIFE = 500;           // km recomendados por par
@@ -29,7 +30,8 @@
     registered: false, name: 'Sofía', email: '', since: '',
     points: 3200, km: 480, kmWeek: 2, co2: 3.1, workouts: 0,
     cart: [], orders: [], pickups: [], posts: null, cheered: {}, claimed: {},
-    flags: {}, flagsDate: '', notify: false, achieved10k: false
+    flags: {}, flagsDate: '', notify: false, achieved10k: false,
+    prefs: { personal: true, marketing: true, ranking: true }, consentAt: ''
   });
   function load() {
     try {
@@ -212,7 +214,7 @@
       '<label class="field"><span>Tu correo</span><input class="input" name="email" type="email" value="sofia.garcia@correo.com" autocomplete="email" required><div class="err" data-err="email"></div></label>' +
       '<p class="small muted" style="margin-bottom:6px">Trae tu historial de estas apps:</p>' +
       '<div class="apps-merge">' + ['Nike App', 'SNKRS', 'Run Club', 'Training Club'].map(a => '<label><input type="checkbox" name="merge" value="' + a + '" checked>' + a + '</label>').join('') + '</div>' +
-      '<details><summary>Cómo usamos tus datos</summary><p class="mt-s">Usamos tu historial de entrenamiento y compras solo para recomendarte talla, calzado y retos. No vendemos tus datos. Puedes ver, descargar o borrar tu información desde Perfil.</p></details>' +
+      '<details><summary>Cómo usamos tus datos</summary><p class="mt-s">Usamos tu historial de entrenamiento y compras solo para recomendarte talla, calzado y retos. No vendemos tus datos. Desde Perfil → Privacidad y datos puedes ver, corregir, descargar o borrar tu información y apagar la personalización cuando quieras.</p><button type="button" class="btn btn-ghost btn-sm mt" data-act="open-privacy">Leer el aviso completo</button></details>' +
       '<label class="check"><input type="checkbox" name="consent" checked> <span>Acepto el aviso de privacidad.</span></label><div class="err" data-err="consent"></div>' +
       '<button class="btn btn-primary btn-block" type="submit">Abrir mi Súper App</button></form>' +
       '<p class="xs muted mt" style="text-align:center">Prototipo académico. Datos simulados.</p></div>';
@@ -227,8 +229,9 @@
       '<span class="chip">' + esc(state.name) + ', hoy toca ' + plan.name.toLowerCase() + '</span>' +
       '<h1>Hola, ' + esc(state.name) + '</h1><p class="muted small mt-s">Tu asistente preparó esto para ti</p>' +
       '<div class="card mt"><div class="card-label">Recomendación IA</div>' +
-      '<p>Clima húmedo hoy (18 °C, simulado). Te sugerimos el <b>Pegasus 41</b> para tu carrera de las 7 am.</p>' +
-      '<button class="btn btn-primary btn-sm mt" data-act="open-product" data-id="peg41">Ver sugerencia</button></div>' +
+      (prefs().personal
+        ? '<p>Clima húmedo hoy (18 °C, simulado). Te sugerimos el <b>Pegasus 41</b> para tu carrera de las 7 am.</p><button class="btn btn-primary btn-sm mt" data-act="open-product" data-id="peg41">Ver sugerencia</button>'
+        : '<p>La personalización está apagada, así que no usamos tu historial. Puedes volver a activarla cuando quieras.</p><button class="btn btn-ghost btn-sm mt" data-act="open-privacy">Ir a Privacidad y datos</button>') + '</div>' +
       '<div class="card"><div class="card-label">Reto de la semana</div><h3>' + fmtNum(Math.min(state.points, WEEK_GOAL)) + ' / ' + fmtNum(WEEK_GOAL) + ' pts · Toluca Run</h3>' +
       '<div class="progress mt-s" role="progressbar" aria-valuenow="' + Math.round(state.points / WEEK_GOAL * 100) + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + Math.min(100, state.points / WEEK_GOAL * 100) + '%"></i></div>' +
       '<p class="small muted mt-s">' + (rem ? 'Faltan ' + fmtNum(rem) + ' pts · unas ' + Math.ceil(rem / 900) + ' sesiones' : '¡Reto completado!') + '</p>' +
@@ -302,7 +305,7 @@
     } else if (ui.comTab === 'retos') {
       body = CHALLENGES.map(challengeCard).join('');
     } else {
-      const list = RANKING_SEED.map(r => ({ who: r.who, pts: r.pts })).concat([{ who: state.name + ' (tú)', pts: state.points, me: true }]).sort((a, b) => b.pts - a.pts);
+      const list = RANKING_SEED.map(r => ({ who: r.who, pts: r.pts })).concat([{ who: prefs().ranking ? state.name + ' (tú)' : 'Tú (nombre oculto)', pts: state.points, me: true }]).sort((a, b) => b.pts - a.pts);
       body = '<div class="card"><ol class="rank">' + list.map((r, i) => '<li class="' + (r.me ? 'me' : '') + '"><span class="pos">' + (i + 1) + '</span><span class="avatar ' + (r.me ? 'me' : '') + '">' + esc(r.who[0]) + '</span><span class="grow">' + esc(r.who) + '</span><b>' + fmtNum(r.pts) + ' pts</b></li>').join('') + '</ol></div>';
     }
     return topbar('Comunidad') + '<div class="seg" role="tablist">' + tabs.map(t => '<button role="tab" data-act="com-tab" data-t="' + t[0] + '" aria-selected="' + (ui.comTab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>' + body;
@@ -319,6 +322,9 @@
   function botReply(text) {
     const t = norm(text);
     const has = re => re.test(t);
+    if (!prefs().personal && has(/renov|desgast|kilometr|recomiend|sugier|talla|medida|outfit|look|conjunto/)) {
+      return { text: 'Tienes la personalización apagada, así que no uso tu historial para recomendarte. Si quieres recomendaciones a tu medida, actívala en Privacidad y datos.', actions: [{ act: 'open-privacy', label: 'Abrir Privacidad y datos' }] };
+    }
     if (has(/renov|desgast|kilometr|viejos tenis|cuando.*(cambiar|renovar)|cuanto.*llevan/)) {
       return { text: 'Tus Pegasus 41 llevan ' + fmtNum(state.km) + ' km y la vida recomendada es de ' + SHOE_LIFE + ' km. ' + (state.km >= SHOE_LIFE * 0.9 ? 'Ya casi toca renovarlos. Por tu pisada y tu meta de 10K, te recomiendo el Vomero 18 en talla ' + REC_SIZE.shoe + '.' : 'Aún tienen vida; te aviso cuando se acerquen.'), cards: state.km >= SHOE_LIFE * 0.9 ? [{ id: 'vom18' }] : [] };
     }
@@ -540,7 +546,7 @@
       '<div class="ar-stage" id="ar-stage"><video id="ar-video" playsinline muted ' + (o.cam ? '' : 'hidden') + '></video><div class="ar-floor"></div>' +
       '<span class="ar-hint">Arrastra para colocarlo en tu espacio</span>' +
       '<div class="ar-item" id="ar-item" style="width:' + (2 * o.scale) + 'px;left:' + (o.x * 100) + '%;top:' + (o.y * 100) + '%">' + productArt(p, o.ci) + '</div></div>' +
-      '<div class="ar-panel"><div class="row between"><b>' + esc(p.name) + '</b><span class="fit ' + fit.cls + ' small">' + fit.txt + '</span></div>' +
+      '<div class="ar-panel"><p class="xs muted" style="margin-bottom:8px">La cámara solo funciona en tu dispositivo. No guardamos ni enviamos imágenes.</p><div class="row between"><b>' + esc(p.name) + '</b><span class="fit ' + fit.cls + ' small">' + fit.txt + '</span></div>' +
       '<label class="small muted mt-s" for="ar-scale">Tamaño</label><input id="ar-scale" type="range" min="50" max="140" value="' + o.scale + '">' +
       (p.colors.length > 1 ? '<div class="swatches" role="group" aria-label="Color">' + p.colors.map((c, i) => '<button class="swatch" data-act="ar-color" data-ci="' + i + '" aria-label="Color ' + (i + 1) + '" aria-pressed="' + (o.ci === i) + '" style="background:' + c[0] + '"></button>').join('') + '</div>' : '') +
       '<div class="pills mt-s" role="group" aria-label="Talla">' + sizesFor(p).map(z => '<button class="pill" data-act="ar-size" data-size="' + z + '" aria-pressed="' + (o.size === z) + '">' + z + '</button>').join('') + '</div>' +
@@ -591,7 +597,7 @@
   function profileHTML() {
     return ovHead('Mi perfil') + '<div class="ov-body"><div class="row"><span class="avatar me" style="width:64px;height:64px;font-size:26px">' + esc(state.name[0] || 'S') + '</span><div><h2>' + esc(state.name) + '</h2><p class="small muted">' + esc(state.email) + '<br>Nike Membership · desde ' + esc(state.since) + '</p></div></div>' +
       '<div class="count"><div><b>' + fmtNum(state.points) + '</b><span class="xs muted">puntos</span></div><div><b>' + fmtNum(state.km) + '</b><span class="xs muted">km</span></div><div><b>' + state.workouts + '</b><span class="xs muted">sesiones</span></div></div>' +
-      '<h3 class="section-title">Pedidos</h3>' + (state.orders.length ? state.orders.map(o => '<div class="pickup"><span>' + o.id + '<br><span class="xs muted">' + esc(o.items) + '</span></span><span>' + fmtMXN(o.total) + '<br><span class="xs volt">Llega ' + esc(o.eta) + '</span></span></div>').join('') : '<p class="small muted">Aún no tienes pedidos.</p>') +
+      '<button class="btn btn-ghost btn-block mt" data-act="open-privacy">' + icon('leaf') + 'Privacidad y datos</button><h3 class="section-title">Pedidos</h3>' + (state.orders.length ? state.orders.map(o => '<div class="pickup"><span>' + o.id + '<br><span class="xs muted">' + esc(o.items) + '</span></span><span>' + fmtMXN(o.total) + '<br><span class="xs volt">Llega ' + esc(o.eta) + '</span></span></div>').join('') : '<p class="small muted">Aún no tienes pedidos.</p>') +
       '<h3 class="section-title">Proyecto académico</h3><div class="card"><p class="small">Panel de campaña del Entregable 3: descargas, activación, compras y retención por canal (datos simulados).</p><button class="btn btn-primary btn-sm mt" data-act="open-campaign">' + icon('chart') + 'Abrir panel de campaña</button></div>' +
       '<button class="btn btn-dark btn-block mt" data-act="logout">Borrar mis datos y reiniciar demo</button></div>';
   }
@@ -674,7 +680,7 @@
       '<p class="xs muted">Cada barra muestra la tasa de paso de la etapa anterior. Las exposiciones no son equivalentes entre canales, así que se comparan tasas dentro de cada canal.</p>';
   }
   function campEmail() {
-    return '<div class="email"><div class="hdr">De: Nike Membership (simulado)<br>Para: ' + esc(state.email || 'sofia.garcia@correo.com') + '<br><b>Asunto: ' + esc(state.name) + ', tu Pegasus 41 ya dio ' + fmtNum(state.km) + ' km. Es hora de renovarlos</b></div>' +
+    return (prefs().marketing ? '' : '<div class="card"><p class="small">Apagaste los correos y promociones en Privacidad y datos, así que Sofía no recibiría este mensaje.</p></div>') + '<div class="email"><div class="hdr">De: Nike Membership (simulado)<br>Para: ' + esc(state.email || 'sofia.garcia@correo.com') + '<br><b>Asunto: ' + esc(state.name) + ', tu Pegasus 41 ya dio ' + fmtNum(state.km) + ' km. Es hora de renovarlos</b></div>' +
       '<div class="body"><span class="brand">Nike</span><br><span class="xs volt" style="font-weight:800">MEMBERSHIP</span><div class="img">[ imagen: corredora en la lluvia + Vomero 18 ]</div>' +
       '<h4>' + esc(state.name) + ', tus tenis ya dieron todo.</h4><p>Llevas ' + fmtNum(state.km) + ' km y 3 retos completados este mes. Nuestro asistente detectó el desgaste y, por tu pisada y tu meta de 10K, te recomienda el Vomero 18 en tu talla 25.0.</p>' +
       '<div class="perks"><b class="volt">Para ti, solo en la Súper App</b><br>Envío gratis en 24 h · Prueba en AR · Acceso anticipado<br>Recibe puntos al reciclar o donar tus tenis actuales</div>' +
@@ -697,10 +703,58 @@
       '<div class="pills" role="tablist" style="margin-bottom:12px">' + tabs.map(t => '<button class="pill" role="tab" data-act="camp-tab" data-t="' + t[0] + '" aria-selected="' + (ui.campTab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>' + body + '</div>';
   }
 
+
+  /* ---------- Privacidad y datos ---------- */
+  function sw(key, label, desc) {
+    const on = prefs()[key];
+    return '<div class="sw-row"><div class="grow"><b>' + label + '</b><p class="xs muted">' + desc + '</p></div><button class="switch" role="switch" aria-checked="' + on + '" aria-label="' + label + '" data-act="pref" data-k="' + key + '"><i></i></button></div>';
+  }
+  function myData() {
+    return { nombre: state.name, correo: state.email, miembro_desde: state.since, aceptaste_aviso: state.consentAt || 'sin registro',
+      puntos: state.points, kilometros: state.km, entrenamientos: state.workouts, pedidos: state.orders, recolecciones: state.pickups,
+      publicaciones: state.posts.filter(p => p.me).map(p => p.text), preferencias: prefs() };
+  }
+  function privacyHTML() {
+    const never = [
+      ['Ubicación exacta y continua', 'No la necesitas para comprar ni entrenar. El clima usa solo tu ciudad.'],
+      ['Fotos o video de tu cámara', 'La prueba en AR se procesa en tu dispositivo y no se envía ni se guarda.'],
+      ['Datos médicos o de salud sensibles', 'Diagnósticos, peso o ritmo cardiaco con fines clínicos. Para un reto basta con km y tiempo.'],
+      ['Contactos, mensajes y fotos personales', 'La comunidad funciona con lo que tú decides publicar.'],
+      ['Datos de menores de 18 años sin su tutor', 'La app está pensada para personas de 18 a 30 años.'],
+      ['Datos de tarjeta en este prototipo', 'No se pide ningún número de tarjeta.']
+    ];
+    return ovHead('Privacidad y datos') + '<div class="ov-body">' +
+      '<h1 style="font-size:28px">Tus datos, en palabras claras</h1><p class="muted mt-s">Aceptaste el aviso el ' + esc(state.consentAt || 'día de tu registro') + '. Aquí ves qué usamos, qué nunca pedimos y cómo controlarlo.</p>' +
+      '<div class="card mt"><div class="card-label">Lo que sí usamos y para qué</div><ul class="plain">' +
+      '<li><b>Nombre y correo:</b> crear tu cuenta y avisarte de tu pedido.</li><li><b>Compras, talla y kilómetros:</b> recomendarte calzado y avisarte cuándo renovarlo.</li>' +
+      '<li><b>Entrenamientos y puntos:</b> llevar tus retos y logros.</li></ul><p class="xs muted mt-s">Solo los usamos para eso y no los vendemos.</p></div>' +
+      '<div class="card"><div class="card-label">Lo que nunca recolectamos</div><ul class="plain">' + never.map(n => '<li><b>' + n[0] + '.</b> ' + n[1] + '</li>').join('') + '</ul></div>' +
+      '<div class="card"><div class="card-label">Tú decides</div>' +
+      sw('personal', 'Personalización con IA', 'Usa tu historial para recomendarte productos y retos. Apagada, la app funciona igual con contenido general.') +
+      sw('marketing', 'Correos y promociones', 'Avisos de lanzamientos y renovación de calzado. Los avisos de tu pedido siempre llegan.') +
+      sw('ranking', 'Mostrar mi nombre en el ranking', 'Apagado, otras personas ven “Nombre oculto”.') + '</div>' +
+      '<div class="card"><div class="card-label">Tus derechos (acceso, rectificación, cancelación y oposición)</div>' +
+      '<details><summary>Acceso: ver mis datos</summary><pre class="data-pre">' + esc(JSON.stringify(myData(), null, 2)) + '</pre></details>' +
+      '<form data-form="rectify" class="mt-s" novalidate><p class="small"><b>Rectificación:</b> corrige tu nombre o correo.</p>' +
+      '<label class="field mt-s"><span>Nombre</span><input class="input" name="name" value="' + esc(state.name) + '"></label>' +
+      '<label class="field"><span>Correo</span><input class="input" name="email" type="email" value="' + esc(state.email) + '"></label><div class="err" data-err="rectify"></div>' +
+      '<button class="btn btn-ghost btn-sm" type="submit">Guardar cambios</button></form>' +
+      '<p class="small mt"><b>Descargar:</b> llévate una copia de tus datos.</p><button class="btn btn-dark btn-sm mt-s" data-act="download-data">Descargar mis datos (JSON)</button>' +
+      '<p class="small mt"><b>Cancelación:</b> borra tu información de este dispositivo.</p><button class="btn btn-dark btn-sm mt-s" data-act="logout">Borrar mis datos</button>' +
+      '<p class="small mt"><b>Oposición:</b> usa los interruptores de arriba.</p></div>' +
+      '<div class="card"><div class="card-label">Principios y normas que seguimos</div><ul class="plain">' +
+      '<li><b>Ley Federal de Protección de Datos Personales en Posesión de los Particulares y su aviso de privacidad:</b> te informamos qué datos usamos y pedimos tu consentimiento.</li>' +
+      '<li><b>Derechos ARCO:</b> acceso, rectificación, cancelación y oposición, disponibles arriba.</li>' +
+      '<li><b>Transparencia en publicidad:</b> el contenido con creadores se marca como #Publicidad.</li>' +
+      '<li><b>Minimización y finalidad:</b> pedimos solo lo necesario y lo usamos solo para lo que te dijimos.</li>' +
+      '<li><b>IA explicable:</b> el asistente indica que sus respuestas son simuladas y puedes apagarlo.</li></ul>' +
+      '<p class="xs muted mt-s">Resumen educativo del prototipo, no asesoría legal.</p></div></div>';
+  }
+
   function renderOverlay() {
     const o = ui.overlay, el = $('#overlay'); if (!o) return;
     const bodyScroll = $('.ov-body', el) ? $('.ov-body', el).scrollTop : 0;
-    el.innerHTML = { ach: () => achHTML(o), workout: () => workoutHTML(o), ar: () => arHTML(o), sustain: sustainHTML, profile: profileHTML, campaign: campaignHTML }[o.name]();
+    el.innerHTML = { ach: () => achHTML(o), workout: () => workoutHTML(o), ar: () => arHTML(o), sustain: sustainHTML, profile: profileHTML, campaign: campaignHTML, privacy: privacyHTML }[o.name]();
     const b = $('.ov-body', el); if (b) b.scrollTop = bodyScroll;
     if (o.name === 'ar') bindAR();
     animateRings();
@@ -751,6 +805,13 @@
     'outfit-add': el => { el.dataset.ids.split(',').forEach(id => addToCart(id, null, 1)); toast('Outfit agregado al carrito'); ui.sheet = { kind: 'cart' }; ui.cartStep = 'cart'; openSheetView('cart'); render(); },
     'open-sustain': () => openOverlay('sustain'),
     'open-profile': () => openOverlay('profile'),
+    'open-privacy': () => openOverlay('privacy'),
+    'pref': el => { const k = el.dataset.k; state.prefs = Object.assign(prefs(), { [k]: !prefs()[k] }); save(); toast(prefs()[k] ? 'Activado' : 'Apagado'); renderOverlay(); },
+    'download-data': () => {
+      const blob = new Blob([JSON.stringify(myData(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mis-datos-nike-super-app.json';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast('Descargaste una copia de tus datos');
+    },
     'open-campaign': () => openOverlay('campaign'),
     'camp-tab': el => { ui.campTab = el.dataset.t; renderOverlay(); },
     'camp-ch': el => { ui.campCh = el.dataset.ch; renderOverlay(); },
@@ -791,7 +852,7 @@
       if (!fd.get('consent')) { setErr(f, 'consent', 'Necesitamos que aceptes el aviso de privacidad para continuar.'); ok = false; }
       if (!ok) return;
       const migrated = fd.getAll('merge').length > 0;
-      Object.assign(state, defaults(), { registered: true, name, email, since: new Date().getFullYear() });
+      Object.assign(state, defaults(), { registered: true, name, email, since: new Date().getFullYear(), consentAt: new Date().toLocaleDateString('es-MX') });
       if (!migrated) Object.assign(state, { points: 0, km: 0, kmWeek: 0, co2: 0 });
       state.flagsDate = todayKey(); state.posts = COMMUNITY_SEED.map(p => Object.assign({}, p));
       save(); ui.chat = []; ui.tab = 'home'; render();
@@ -806,6 +867,11 @@
       checkChallenges(); addPoints(pts);
       if (state.km >= SHOE_LIFE && state.km - km < SHOE_LIFE) setTimeout(() => toast('Tus Pegasus 41 llegaron a ' + SHOE_LIFE + ' km. Pregúntale al asistente.'), 2600);
       render();
+    } else if (kind === 'rectify') {
+      const name = String(fd.get('name') || '').trim(), email = String(fd.get('email') || '').trim();
+      if (!name) { setErr(f, 'rectify', 'Escribe tu nombre.'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setErr(f, 'rectify', 'Escribe un correo válido, por ejemplo nombre@correo.com.'); return; }
+      state.name = name; state.email = email; save(); toast('Datos actualizados'); renderOverlay();
     } else if (kind === 'chat') {
       const v = fd.get('msg'); f.reset(); sendChat(String(v || ''));
     } else if (kind === 'pay') {

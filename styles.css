@@ -296,3 +296,14 @@ summary { cursor: pointer; color: #fff; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Privacidad ---------- */
+.plain li { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.plain li:last-child { border: 0; }
+.sw-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.sw-row:last-child { border: 0; }
+.switch { width: 52px; height: 30px; border-radius: 15px; background: #3a3a3a; position: relative; flex: none; transition: background .2s; }
+.switch i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch[aria-checked="true"] { background: var(--volt); }
+.switch[aria-checked="true"] i { transform: translateX(22px); background: var(--volt-ink); }
+.data-pre { font-size: 11px; white-space: pre-wrap; word-break: break-word; margin-top: 8px; max-height: 220px; overflow: auto; color: #ddd; }
