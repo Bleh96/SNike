@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0b">
+  <title>Súper App Nike | Todo Nike. Una sola app.</title>
+  <meta name="description" content="Prototipo académico de la Súper App Nike: compra, entrena, comunidad, asistente IA, prueba en AR y sostenibilidad en un solo lugar.">
+  <!-- Hoja de estilos -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="stage">
+    <aside class="side-note" aria-label="Acerca del prototipo">
+      <p class="side-title">Todo Nike.<br><span>Una sola app.</span></p>
+      <p>Prototipo académico de la Súper App Nike para México. Materia: Consumidor Digital, EBC.</p>
+      <ul>
+        <li>Compra y prueba tus tenis en AR</li>
+        <li>Entrena con planes y retos</li>
+        <li>Comunidad que celebra tus logros</li>
+        <li>Asistente IA que sabe cuándo renovar</li>
+        <li>Recicla o dona tus tenis viejos</li>
+      </ul>
+      <p class="side-fine">Datos, precios y respuestas del asistente son simulados.</p>
+    </aside>
+
+    <div class="phone" id="phone">
+      <div class="statusbar" aria-hidden="true">
+        <span id="clock">9:41</span>
+        <span class="status-icons">4G ▮▮▮</span>
+      </div>
+      <main id="screen" tabindex="-1" aria-live="polite"></main>
+      <nav id="tabbar" aria-label="Navegación principal"></nav>
+      <div id="overlay" class="layer" hidden></div>
+      <div id="sheet" class="layer" hidden></div>
+      <div id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- Datos y lógica de la app -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
